@@ -107,7 +107,7 @@ main() {
     echo "🔄 Starting ttyd with AdGuardian-Term..."
     echo "⏳ Please wait while the web interface initializes..."
     echo ""
-    exec ttyd /usr/local/bin/adguardian
+    exec ttyd -W /usr/local/bin/adguardian
 }
 
 # Run main function

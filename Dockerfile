@@ -1,5 +1,8 @@
-# Use Ubuntu 22.04 which has ttyd in package manager
-FROM ubuntu:22.04
+# Use Ubuntu 26.04 which has ttyd in package manager
+FROM ubuntu:26.04
+
+ARG ADGUARDIAN_VERSION=1.8.0
+ARG TARGETARCH
 
 # Install ttyd and dependencies from package manager
 RUN apt-get update && \
@@ -10,10 +13,25 @@ RUN apt-get update && \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 
-# Download pre-compiled AdGuardian-Term binary
-RUN curl -L -o /usr/local/bin/adguardian \
-    https://github.com/Lissy93/AdGuardian-Term/releases/download/1.6.0/adguardian-x86_64 && \
-    chmod +x /usr/local/bin/adguardian
+# Keep the upstream asset name until verification: SHA256SUMS has no "adguardian" entry
+RUN set -eux; \
+    case "${TARGETARCH:-}" in \
+        amd64) asset="adguardian-linux" ;; \
+        arm64) asset="adguardian-linux-arm64" ;; \
+        *) echo "Unsupported TARGETARCH: '${TARGETARCH:-}'" >&2; exit 1 ;; \
+    esac; \
+    release_url="https://github.com/Lissy93/AdGuardian-Term/releases/download/${ADGUARDIAN_VERSION}"; \
+    workdir="$(mktemp -d)"; \
+    trap 'rm -rf "${workdir}"' EXIT; \
+    curl --fail --location --output "${workdir}/${asset}" "${release_url}/${asset}"; \
+    curl --fail --location --output "${workdir}/SHA256SUMS" "${release_url}/SHA256SUMS"; \
+    awk -v asset="${asset}" '$2 == asset { print }' "${workdir}/SHA256SUMS" > "${workdir}/${asset}.sha256"; \
+    if [ "$(wc -l < "${workdir}/${asset}.sha256")" -ne 1 ]; then \
+        echo "Expected exactly one SHA256SUMS entry for ${asset}" >&2; \
+        exit 1; \
+    fi; \
+    (cd "${workdir}" && sha256sum -c "${asset}.sha256"); \
+    install -m 0755 "${workdir}/${asset}" /usr/local/bin/adguardian
 
 # Copy entrypoint script
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

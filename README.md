@@ -11,7 +11,7 @@ Web-based terminal interface for AdGuard Home monitoring using ttyd and AdGuardi
 ### What This Project Does
 
 This is essentially a Docker wrapper that:
-1. **Packages AdGuardian-Term**: Downloads the latest AdGuardian-Term binary
+1. **Packages AdGuardian-Term**: Downloads AdGuardian-Term 1.8.0 at image build time and verifies it against the upstream `SHA256SUMS`
 2. **Adds Web Interface**: Uses ttyd to provide web terminal access
 3. **Simplifies Deployment**: One Docker command to get everything running
 4. **Handles Configuration**: Smart error messages and environment variable validation
@@ -19,7 +19,7 @@ This is essentially a Docker wrapper that:
 ### Why Use This Instead of Building Yourself?
 
 - **No Build Required**: Pre-built image available on Docker Hub
-- **Always Updated**: Uses the latest AdGuardian-Term release
+- **Versioned and Verified**: Uses a fixed AdGuardian-Term release with SHA256 verification
 - **Optimized**: Lightweight Ubuntu base with minimal dependencies
 - **Secure**: Runs as non-root user with health checks
 - **User-Friendly**: Clear error messages and configuration guidance
@@ -89,11 +89,13 @@ After starting the container, access it in your browser:
 http://localhost:7681
 ```
 
+> **⚠️ Security Note**: ttyd currently has no authentication or TLS. Anyone who can reach port 7681 can interact with the terminal. Only expose it on a trusted network, or place it behind a controlled reverse proxy that provides authentication and HTTPS. Do not expose it directly to the internet.
+
 ## Technical Architecture
 
-- **Base Image**: Ubuntu 22.04
-- **Web Terminal**: ttyd 1.6.3
-- **Monitoring Tool**: AdGuardian-Term 1.6.0
+- **Base Image**: Ubuntu 26.04
+- **Web Terminal**: ttyd 1.7.7 series from Ubuntu 26.04
+- **Monitoring Tool**: AdGuardian-Term 1.8.0
 - **Runtime User**: Non-root user
 
 ## Troubleshooting
